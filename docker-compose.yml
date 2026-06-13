@@ -1,0 +1,15 @@
+version: "3.8"
+
+services:
+  hotspot-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./data:/app/data
+      - ./log:/app/log
+    environment:
+      - RUST_LOG=info
+    restart: unless-stopped

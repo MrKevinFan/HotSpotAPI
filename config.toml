@@ -1,0 +1,32 @@
+# ============================================
+#  HotSpot API 配置文件
+#  放置于可执行文件同目录下
+# ============================================
+
+[server]
+# 监听地址
+host = "0.0.0.0"
+# 监听端口
+port = 3100
+# 是否禁止搜索引擎爬虫 (robots.txt)
+disallow_robot = true
+
+[database]
+# SQLite 数据库路径 (相对于程序运行目录, 支持绝对路径)
+path = "data/hot_data.db"
+# 热点数据保留天数，到期自动清理
+retention_days = 7
+
+[schedule]
+# 是否启用定时采集
+enabled = true
+# 采集周期(秒)，所有平台统一使用此间隔
+interval_seconds = 600
+# 每次采集数量上限，所有平台统一
+limit = 30
+
+[output]
+# 默认输出格式: json 或 rss
+default_format = "json"
+# 是否启用 RSS 格式输出
+rss_enabled = true
