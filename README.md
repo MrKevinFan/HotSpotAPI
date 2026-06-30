@@ -2,7 +2,7 @@
 
 > 基于 **Rust + Axum + SQLite** 构建的每日热门榜单聚合 API
 
-聚合微博、知乎、B站、抖音、百度等 60+ 平台的热门数据，提供统一的 RESTful API 和 Swagger 文档。
+聚合微博、知乎、B站、抖音、百度等 73 个平台的热门数据，提供统一的 RESTful API 和 Swagger 文档。
 
 ---
 
@@ -23,7 +23,7 @@
 
 ## 特性
 
-- **60+ 数据源** — 覆盖社交、资讯、科技、游戏、财经、视频等类别
+- **73 个数据源** — 覆盖社交、资讯、科技、游戏、财经、视频等类别
 - **定时采集** — 内置调度器，统一间隔自动采集（默认 600s）
 - **RESTful API** — 标准 JSON 响应，支持分页、搜索、排序
 - **Swagger 文档** — 内置 `/api/docs` 交互式 API 文档
@@ -149,44 +149,114 @@ rss_enabled = true         # 是否启用 RSS
 
 ## 支持平台
 
-| 平台 | 名称 | 类别 | 状态 |
-|------|------|------|------|
-| 微博热搜 | weibo | social | ✅ |
-| 知乎热榜 | zhihu | social | ✅ |
-| 知乎日报 | zhihu_daily | news | ✅ |
-| B站热门 | bilibili | video | ✅ |
-| 掘金热榜 | juejin | tech | ✅ |
-| 抖音热搜 | douyin | video | ✅ |
-| 今日头条 | toutiao | news | ✅ |
-| 百度热搜 | baidu | news | ✅ |
-| 澎湃新闻 | thepaper | news | ✅ |
-| GitHub 热门 | github | tech | ✅ |
-| IT之家 | ithome | tech | ✅ |
-| 百度贴吧 | tieba | social | ✅ |
-| CSDN | csdn | tech | ✅ |
-| AcFun | acfun | video | ✅ |
-| NGA | ngabbs | game | ✅ |
-| 虎扑 | hupu | social | ✅ |
-| 虎嗅 | huxiu | news | ✅ |
-| 少数派 | sspai | tech | ✅ |
-| 豆瓣电影 | douban_movie | entertainment | ✅ |
-| 米游社 | miyoushe | game | ✅ |
-| 果壳 | guokr | news | ✅ |
-| 爱范儿 | ifanr | tech | ✅ |
-| 简书 | jianshu | social | ✅ |
-| 游研社 | yystv | game | ✅ |
-| FreeBuf | freebuf | tech | ✅ |
-| 华尔街见闻 | wallstreetcn | finance | ✅ |
-| 金十数据 | jin10 | finance | ✅ |
-| Product Hunt | producthunt | tech | ✅ |
-| HelloGitHub | hellogithub | tech | ✅ |
-| 历史上的今天 | history | news | ✅ |
-| 腾讯新闻 | qq_news | news | ✅ |
-| 新浪新闻 | sina | news | ✅ |
-| **36氪** | **36kr** | **tech** | **🆕** |
-| ... 及其他 30+ 平台 | | | |
+共 **73 个**平台。
 
-> 部分国际站点（如 Hacker News、HostLoc）在国内服务器可能无法访问，已默认禁用，可在管理后台开启。
+### 📱 社交
+
+| 平台 | 名称 |
+|------|------|
+| 微博热搜 | weibo |
+| 微信热搜榜 | wechat |
+| 知乎热榜 | zhihu |
+| 百度贴吧 | tieba |
+| 虎扑 | hupu |
+| 简书 | jianshu |
+| 水木社区 | newsmth |
+| 微信读书 | weread |
+
+### 📰 资讯
+
+| 平台 | 名称 |
+|------|------|
+| 知乎日报 | zhihu_daily |
+| 今日头条 | toutiao |
+| 百度热搜 | baidu |
+| 百家号热榜 | baijiahao |
+| 企鹅号热榜 | qiehao |
+| 大鱼号热榜 | dayuhao |
+| 网易号热榜 | wangyihao |
+| 搜狐号热榜 | sohuhao |
+| QQ看点热榜 | qqkandian |
+| 东方号热榜 | dongfanghao |
+| 新浪看点热榜 | xinlangkandian |
+| 大风号热榜 | dafenghao |
+| 澎湃新闻 | thepaper |
+| 果壳 | guokr |
+| 历史今天 | history |
+| 腾讯新闻 | qq_news |
+| 新浪新闻 | sina |
+| 新浪热点 | sina_news |
+| 凤凰网 | ifeng |
+| 参考消息 | cankaoxiaoxi |
+| 腾讯新闻综合 | tencent |
+| 天气预警 | weatheralarm |
+
+### 💻 科技
+
+| 平台 | 名称 |
+|------|------|
+| 掘金热榜 | juejin |
+| GitHub 热门 | github |
+| IT之家 | ithome |
+| IT之家喜加一 | ithome_xijiayi |
+| CSDN | csdn |
+| 少数派 | sspai |
+| 数字尾巴 | dgtle |
+| 极客公园 | geekpark |
+| 爱范儿 | ifanr |
+| FreeBuf | freebuf |
+| HelloGitHub | hellogithub |
+| 51CTO | fifty_one_cto |
+| 52破解 | fifty_two_pojie |
+| AI 热点 | aihot |
+| 果核剥壳 | ghxi |
+| 牛客网 | nowcoder |
+| Solidot | solidot |
+| 36氪 | 36kr |
+| Product Hunt | producthunt |
+
+### 🎮 游戏
+
+| 平台 | 名称 |
+|------|------|
+| NGA | ngabbs |
+| 米游社 | miyoushe |
+| 原神 | genshin |
+| 崩坏3 | honkai |
+| 崩坏星穹铁道 | starrail |
+| 游戏葡萄 | gameres |
+| 英雄联盟 | lol |
+| 游研社 | yystv |
+
+### 🎬 视频
+
+| 平台 | 名称 |
+|------|------|
+| B站热门 | bilibili |
+| 抖音热搜 | douyin |
+| 秒拍号热榜 | miaopaihao |
+| 腾讯视频热榜 | tengxunshipin |
+| 搜狐视频热榜 | sohushipin |
+| 西瓜视频热榜 | xiguashipin |
+| AcFun | acfun |
+| 爱奇艺 | iqiyi |
+| 腾讯视频 | qqvideo |
+
+### 💰 财经
+
+| 平台 | 名称 |
+|------|------|
+| 华尔街见闻 | wallstreetcn |
+| 金十数据 | jin10 |
+| 华尔街见闻资讯 | wallstreetcn_news |
+| 华尔街见闻热门 | wallstreetcn_hot |
+
+### 🎭 娱乐
+
+| 平台 | 名称 |
+|------|------|
+| 豆瓣电影 | douban_movie |
+| 豆瓣热门电影 | douban |
 
 ---
 

@@ -11,6 +11,7 @@ pub fn h(items: &[(&str, &str)]) -> HashMap<String, String> {
 }
 
 pub mod weibo;
+pub mod wechat;
 pub mod zhihu;
 pub mod zhihu_daily;
 pub mod bilibili;
@@ -18,6 +19,19 @@ pub mod juejin;
 pub mod douyin;
 pub mod toutiao;
 pub mod baidu;
+pub mod baijiahao;
+pub mod qiehao;
+pub mod dayuhao;
+pub mod wangyihao;
+pub mod sohuhao;
+pub mod qqkandian;
+pub mod dongfanghao;
+pub mod xinlangkandian;
+pub mod dafenghao;
+pub mod miaopaihao;
+pub mod tengxunshipin;
+pub mod sohushipin;
+pub mod xiguashipin;
 
 pub mod thepaper;
 pub mod thirty_six_kr;
@@ -27,16 +41,12 @@ pub mod ithome_xijiayi;
 pub mod tieba;
 pub mod csdn;
 pub mod acfun;
-pub mod smzdm;
 pub mod ngabbs;
 pub mod hupu;
 pub mod huxiu;
 pub mod sspai;
 pub mod douban_movie;
-pub mod douban_group;
-pub mod coolapk;
 pub mod dgtle;
-pub mod earthquake;
 pub mod gameres;
 pub mod geekpark;
 pub mod genshin;
@@ -44,18 +54,12 @@ pub mod honkai;
 pub mod starrail;
 pub mod miyoushe;
 pub mod guokr;
-pub mod hackernews;
 pub mod hellogithub;
 pub mod history;
-pub mod hostloc;
 pub mod ifanr;
 pub mod jianshu;
-pub mod kuaishou;
-pub mod linuxdo;
 pub mod lol;
 pub mod newsmth;
-pub mod nodeseek;
-pub mod nytimes;
 pub mod producthunt;
 pub mod qq_news;
 pub mod sina;
@@ -70,7 +74,6 @@ pub mod freebuf;
 pub mod wallstreetcn;
 pub mod wallstreetcn_news;
 pub mod wallstreetcn_hot;
-pub mod fastbull;
 pub mod douban;
 
 pub mod cankaoxiaoxi;
@@ -79,14 +82,9 @@ pub mod ghxi;
 pub mod ifeng;
 pub mod iqiyi;
 pub mod jin10;
-pub mod kaopu;
-pub mod xueqiu;
-pub mod ycombinator;
-pub mod zaobao;
 pub mod tencent;
 
 pub mod nowcoder;
-pub mod mktnews;
 pub mod qqvideo;
 pub mod solidot;
 
@@ -103,6 +101,7 @@ macro_rules! collector_map {
 static COLLECTORS: LazyLock<HashMap<&'static str, Collector>> = LazyLock::new(|| {
     collector_map! {
         "weibo" => weibo,
+        "wechat" => wechat,
         "zhihu" => zhihu,
         "zhihu_daily" => zhihu_daily,
         "bilibili" => bilibili,
@@ -110,6 +109,19 @@ static COLLECTORS: LazyLock<HashMap<&'static str, Collector>> = LazyLock::new(||
         "douyin" => douyin,
         "toutiao" => toutiao,
         "baidu" => baidu,
+        "baijiahao" => baijiahao,
+        "qiehao" => qiehao,
+        "dayuhao" => dayuhao,
+        "wangyihao" => wangyihao,
+        "sohuhao" => sohuhao,
+        "qqkandian" => qqkandian,
+        "dongfanghao" => dongfanghao,
+        "xinlangkandian" => xinlangkandian,
+        "dafenghao" => dafenghao,
+        "miaopaihao" => miaopaihao,
+        "tengxunshipin" => tengxunshipin,
+        "sohushipin" => sohushipin,
+        "xiguashipin" => xiguashipin,
 
         "thepaper" => thepaper,
         "github" => github,
@@ -118,16 +130,12 @@ static COLLECTORS: LazyLock<HashMap<&'static str, Collector>> = LazyLock::new(||
         "tieba" => tieba,
         "csdn" => csdn,
         "acfun" => acfun,
-        "smzdm" => smzdm,
         "ngabbs" => ngabbs,
         "hupu" => hupu,
         "huxiu" => huxiu,
         "sspai" => sspai,
         "douban_movie" => douban_movie,
-        "douban_group" => douban_group,
-        "coolapk" => coolapk,
         "dgtle" => dgtle,
-        "earthquake" => earthquake,
         "gameres" => gameres,
         "geekpark" => geekpark,
         "genshin" => genshin,
@@ -135,18 +143,12 @@ static COLLECTORS: LazyLock<HashMap<&'static str, Collector>> = LazyLock::new(||
         "starrail" => starrail,
         "miyoushe" => miyoushe,
         "guokr" => guokr,
-        "hackernews" => hackernews,
         "hellogithub" => hellogithub,
         "history" => history,
-        "hostloc" => hostloc,
         "ifanr" => ifanr,
         "jianshu" => jianshu,
-        "kuaishou" => kuaishou,
-        "linuxdo" => linuxdo,
         "lol" => lol,
         "newsmth" => newsmth,
-        "nodeseek" => nodeseek,
-        "nytimes" => nytimes,
         "producthunt" => producthunt,
         "qq_news" => qq_news,
         "sina" => sina,
@@ -161,7 +163,6 @@ static COLLECTORS: LazyLock<HashMap<&'static str, Collector>> = LazyLock::new(||
         "wallstreetcn" => wallstreetcn,
         "wallstreetcn_news" => wallstreetcn_news,
         "wallstreetcn_hot" => wallstreetcn_hot,
-        "fastbull" => fastbull,
         "douban" => douban,
 
         "cankaoxiaoxi" => cankaoxiaoxi,
@@ -170,14 +171,9 @@ static COLLECTORS: LazyLock<HashMap<&'static str, Collector>> = LazyLock::new(||
         "ifeng" => ifeng,
         "iqiyi" => iqiyi,
         "jin10" => jin10,
-        "kaopu" => kaopu,
-        "xueqiu" => xueqiu,
-        "ycombinator" => ycombinator,
-        "zaobao" => zaobao,
         "tencent" => tencent,
 
         "nowcoder" => nowcoder,
-        "mktnews" => mktnews,
         "qqvideo" => qqvideo,
         "solidot" => solidot,
         "36kr" => thirty_six_kr,
