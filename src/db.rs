@@ -259,7 +259,13 @@ impl Database {
 
     pub fn insert_items(&self, platform: &str, items: &[Value], limit: usize) -> AppResult<usize> {
         let guard = self.conn.lock().unwrap();
+        let tx = guard.unchecked_transaction()?;
         let mut count = 0;
+        let mut stmt = tx.prepare_cached(
+            "INSERT OR IGNORE INTO hot_items (platform, item_id, title, description, link, mobile_link, hot_score, author, cover, extra, pub_date)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+        )?;
+
         for item in items.iter().take(limit) {
             let item_id = match &item["id"] {
                 Value::String(s) => s.clone(),
@@ -283,14 +289,13 @@ impl Database {
             } else { None };
             let pub_date = item["timestamp"].as_i64().or_else(|| item["pubDate"].as_i64());
 
-            if let Ok(n) = guard.execute(
-                "INSERT OR IGNORE INTO hot_items (platform, item_id, title, description, link, mobile_link, hot_score, author, cover, extra, pub_date)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
-                params![platform, item_id, title, description, link, mobile_link, hot_score, author, cover, extra.map(|v| v.to_string()), pub_date],
-            ) {
+            let extra_str = extra.map(|v| v.to_string());
+            if let Ok(n) = stmt.execute(params![platform, item_id, title, description, link, mobile_link, hot_score, author, cover, extra_str, pub_date]) {
                 if n > 0 { count += 1; }
             }
         }
+        drop(stmt);
+        tx.commit()?;
         Ok(count)
     }
 

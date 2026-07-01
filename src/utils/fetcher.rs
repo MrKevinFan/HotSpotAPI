@@ -1,61 +1,57 @@
-use std::collections::HashMap;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use once_cell::sync::Lazy;
 use crate::error::AppResult;
 use serde_json::Value;
-use regex::Regex;
 
-fn build_client() -> reqwest::Result<reqwest::Client> {
+static CLIENT: Lazy<reqwest::Client> = Lazy::new(|| {
     reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(30))
+        .pool_idle_timeout(std::time::Duration::from_secs(60))
+        .pool_max_idle_per_host(10)
         .build()
-}
+        .expect("Failed to build HTTP client")
+});
+
+static CHARSET_RE: Lazy<regex::Regex> = Lazy::new(|| regex::Regex::new(r#"charset=["']?([\w-]+)"#).unwrap());
+
+static HREF_PATTERNS: Lazy<Vec<(usize, usize, regex::Regex)>> = Lazy::new(|| {
+    vec![
+        (1, 2, regex::Regex::new(r#"<a[^>]+href=["']([^"']*[^"'\s])["'][^>]*>([^<\n][^<\n]{3,100})</a>"#).unwrap()),
+        (2, 1, regex::Regex::new(r#"<a[^>]*>([^<\n][^<\n]{3,100})</a>[^<]*<[^>]+href=["']([^"']*[^"'\s])["']"#).unwrap()),
+        (2, 1, regex::Regex::new(r#"<a[^>]*title=["']([^"']{3,100})["'][^>]*href=["']([^"']*[^"'\s])["']"#).unwrap()),
+        (1, 2, regex::Regex::new(r#"<a[^>]+href=["']([^"']*[^"'\s])["'][^>]*title=["']([^"']{3,100})["']"#).unwrap()),
+    ]
+});
 
 /// 检测编码并将字节转换为UTF-8字符串
 fn bytes_to_utf8(bytes: &[u8], content_type: &str) -> String {
-    // 1. 先从Content-Type header中查找
-    let header_charset = Regex::new(r#"charset=["']?([\w-]+)"#)
-        .ok()
-        .and_then(|re| re.captures(content_type))
-        .and_then(|cap| cap.get(1).map(|m| m.as_str().to_lowercase()));
-
-    let charset = header_charset.or_else(|| {
-        // 2. 从HTML meta标签中查找
-        let html_head = String::from_utf8_lossy(&bytes[..bytes.len().min(2000)]);
-        let meta_re = Regex::new(r#"charset=["']?([\w-]+)"#).ok()?;
-        meta_re.captures(&html_head)
-            .and_then(|cap| cap.get(1).map(|m| m.as_str().to_lowercase()))
-    });
+    let charset = CHARSET_RE.captures(content_type)
+        .and_then(|cap| cap.get(1).map(|m| m.as_str().to_lowercase()))
+        .or_else(|| {
+            let html_head = String::from_utf8_lossy(&bytes[..bytes.len().min(2000)]);
+            CHARSET_RE.captures(&html_head)
+                .and_then(|cap| cap.get(1).map(|m| m.as_str().to_lowercase()))
+        });
 
     match charset.as_deref() {
-        Some("gbk") | Some("gb2312") | Some("gb18030") => {
-            encoding_rs::GBK.decode(bytes).0.into_owned()
-        }
-        Some("big5") | Some("big5-hkscs") => {
-            encoding_rs::BIG5.decode(bytes).0.into_owned()
-        }
-        Some("iso-8859-1") | Some("latin-1") | Some("latin1") => {
-            encoding_rs::WINDOWS_1252.decode(bytes).0.into_owned()
-        }
-        Some("euc-jp") => {
-            encoding_rs::EUC_JP.decode(bytes).0.into_owned()
-        }
-        Some("shift_jis") | Some("shift-jis") | Some("sjis") => {
-            encoding_rs::SHIFT_JIS.decode(bytes).0.into_owned()
-        }
-        Some("euc-kr") => {
-            encoding_rs::EUC_KR.decode(bytes).0.into_owned()
-        }
-        // 默认用UTF-8
-        _ => {
-            String::from_utf8_lossy(bytes).into_owned()
-        }
+        Some("gbk") | Some("gb2312") | Some("gb18030") => encoding_rs::GBK.decode(bytes).0.into_owned(),
+        Some("big5") | Some("big5-hkscs") => encoding_rs::BIG5.decode(bytes).0.into_owned(),
+        Some("iso-8859-1") | Some("latin-1") | Some("latin1") => encoding_rs::WINDOWS_1252.decode(bytes).0.into_owned(),
+        Some("euc-jp") => encoding_rs::EUC_JP.decode(bytes).0.into_owned(),
+        Some("shift_jis") | Some("shift-jis") | Some("sjis") => encoding_rs::SHIFT_JIS.decode(bytes).0.into_owned(),
+        Some("euc-kr") => encoding_rs::EUC_KR.decode(bytes).0.into_owned(),
+        _ => String::from_utf8_lossy(bytes).into_owned(),
     }
 }
 
-pub async fn get_value(url: &str, headers: Option<HashMap<String, String>>, params: Option<Vec<(String, String)>>) -> AppResult<Value> {
-    let client = build_client()?;
-    let mut req = client.get(url).header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+fn add_common_headers(req: reqwest::RequestBuilder, headers: Option<HashMap<String, String>>) -> reqwest::RequestBuilder {
+    let mut req = req.header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
     if let Some(h) = headers { for (k, v) in h { req = req.header(&k, &v); } }
+    req
+}
+
+pub async fn get_value(url: &str, headers: Option<HashMap<String, String>>, params: Option<Vec<(String, String)>>) -> AppResult<Value> {
+    let mut req = add_common_headers(CLIENT.get(url), headers);
     if let Some(p) = params { req = req.query(&p); }
     let resp = req.send().await?;
     let content_type = resp.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
@@ -68,9 +64,7 @@ pub async fn get_value(url: &str, headers: Option<HashMap<String, String>>, para
 }
 
 pub async fn get_text(url: &str, headers: Option<HashMap<String, String>>) -> AppResult<String> {
-    let client = build_client()?;
-    let mut req = client.get(url).header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
-    if let Some(h) = headers { for (k, v) in h { req = req.header(&k, &v); } }
+    let req = add_common_headers(CLIENT.get(url), headers);
     let resp = req.send().await?;
     let content_type = resp.headers().get("content-type")
         .and_then(|v| v.to_str().ok())
@@ -81,16 +75,12 @@ pub async fn get_text(url: &str, headers: Option<HashMap<String, String>>) -> Ap
 }
 
 pub async fn get_bytes(url: &str, headers: Option<HashMap<String, String>>) -> AppResult<Vec<u8>> {
-    let client = build_client()?;
-    let mut req = client.get(url).header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
-    if let Some(h) = headers { for (k, v) in h { req = req.header(&k, &v); } }
+    let req = add_common_headers(CLIENT.get(url), headers);
     Ok(req.send().await?.bytes().await?.to_vec())
 }
 
 pub async fn post_value(url: &str, headers: Option<HashMap<String, String>>, body: Option<Value>) -> AppResult<Value> {
-    let client = build_client()?;
-    let mut req = client.post(url).header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
-    if let Some(h) = headers { for (k, v) in h { req = req.header(&k, &v); } }
+    let mut req = add_common_headers(CLIENT.post(url), headers);
     if let Some(b) = body { req = req.json(&b); }
     Ok(req.send().await?.json().await?)
 }
@@ -104,13 +94,6 @@ pub fn extract_articles_filtered(html: &str, url_pattern: &str, url_filter: &str
     let mut results: Vec<(String, String)> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
 
-    let href_patterns: [(usize, usize, &str); 4] = [
-        (1, 2, r#"<a[^>]+href=["']([^"']*[^"'\s])["'][^>]*>([^<\n][^<\n]{3,100})</a>"#),
-        (2, 1, r#"<a[^>]*>([^<\n][^<\n]{3,100})</a>[^<]*<[^>]+href=["']([^"']*[^"'\s])["']"#),
-        (2, 1, r#"<a[^>]*title=["']([^"']{3,100})["'][^>]*href=["']([^"']*[^"'\s])["']"#),
-        (1, 2, r#"<a[^>]+href=["']([^"']*[^"'\s])["'][^>]*title=["']([^"']{3,100})["']"#),
-    ];
-
     let is_bad_title = |t: &str| -> bool {
         if t.len() < 3 || t.len() > 120 { return true; }
         let bad = ["登录", "注册", "首页", "APP", "客户端", "广告", "下载",
@@ -121,10 +104,7 @@ pub fn extract_articles_filtered(html: &str, url_pattern: &str, url_filter: &str
         bad.iter().any(|b| t.contains(b))
     };
 
-    for (url_idx, title_idx, pat) in href_patterns.iter() {
-        let re = match regex::Regex::new(pat) {
-            Ok(r) => r, Err(_) => continue,
-        };
+    for (url_idx, title_idx, re) in HREF_PATTERNS.iter() {
         for cap in re.captures_iter(html) {
             if results.len() >= max { break; }
 
