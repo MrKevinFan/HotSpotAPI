@@ -11,6 +11,8 @@ pub enum AppError {
     Parse(String),
     #[error("Not found: {0}")]
     NotFound(String),
+    #[error("Bad request: {0}")]
+    BadRequest(String),
     #[error("Database error: {0}")]
     Db(String),
     #[error("Internal error: {0}")]
@@ -23,6 +25,7 @@ impl IntoResponse for AppError {
             AppError::Http(e) => (StatusCode::BAD_GATEWAY, e.to_string()),
             AppError::Parse(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.clone()),
             AppError::NotFound(e) => (StatusCode::NOT_FOUND, e.clone()),
+            AppError::BadRequest(e) => (StatusCode::BAD_REQUEST, e.clone()),
             AppError::Db(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.clone()),
             AppError::Internal(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.clone()),
         };

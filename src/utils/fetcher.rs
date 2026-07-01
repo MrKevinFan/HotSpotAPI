@@ -5,9 +5,11 @@ use serde_json::Value;
 
 static CLIENT: Lazy<reqwest::Client> = Lazy::new(|| {
     reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(30))
-        .pool_idle_timeout(std::time::Duration::from_secs(60))
-        .pool_max_idle_per_host(10)
+        .timeout(std::time::Duration::from_secs(10))
+        .connect_timeout(std::time::Duration::from_secs(5))
+        .pool_idle_timeout(std::time::Duration::from_secs(120))
+        .pool_max_idle_per_host(16)
+        .tcp_nodelay(true)
         .build()
         .expect("Failed to build HTTP client")
 });
@@ -45,7 +47,9 @@ fn bytes_to_utf8(bytes: &[u8], content_type: &str) -> String {
 }
 
 fn add_common_headers(req: reqwest::RequestBuilder, headers: Option<HashMap<String, String>>) -> reqwest::RequestBuilder {
-    let mut req = req.header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+    let mut req = req
+        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+        .header("Accept-Encoding", "gzip, deflate, br");
     if let Some(h) = headers { for (k, v) in h { req = req.header(&k, &v); } }
     req
 }
