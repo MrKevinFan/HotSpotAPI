@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 use rusqlite::{Connection, params};
 use serde_json::Value;
-use crate::config::{Config, CONFIG};
+use crate::config::Config;
 use crate::error::{AppError, AppResult};
 use crate::models::{HotItem, Platform};
 
@@ -12,12 +12,22 @@ pub struct Database {
 impl Database {
     /// 初始化数据库，创建表结构，自动播种所有平台
     pub fn init() -> AppResult<Self> {
-        let db_path = Config::resolve_path(&CONFIG.database.path);
+        let db_path = Config::resolve_path(&Config::current_database().path);
         if let Some(parent) = db_path.parent() {
             std::fs::create_dir_all(parent).ok();
         }
 
         let conn = Connection::open(&db_path)?;
+
+        // WAL 模式 + 性能调优 PRAGMA（写入提速 5-10x，并发读无阻塞）
+        conn.execute_batch(
+            "PRAGMA journal_mode = WAL;
+             PRAGMA synchronous = NORMAL;
+             PRAGMA temp_store = MEMORY;
+             PRAGMA mmap_size = 268435456;
+             PRAGMA cache_size = -2000;
+             PRAGMA busy_timeout = 5000;"
+        )?;
 
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS platforms (
@@ -27,7 +37,8 @@ impl Database {
                 category TEXT NOT NULL DEFAULT 'other',
                 link TEXT NOT NULL DEFAULT '',
                 description TEXT,
-                enabled INTEGER NOT NULL DEFAULT 1
+                enabled INTEGER NOT NULL DEFAULT 1,
+                subscribed INTEGER NOT NULL DEFAULT 0
             );
             CREATE TABLE IF NOT EXISTS hot_items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -49,6 +60,11 @@ impl Database {
             CREATE INDEX IF NOT EXISTS idx_hot_items_created ON hot_items(created_at);
             CREATE INDEX IF NOT EXISTS idx_hot_items_pubdate ON hot_items(pub_date);"
         )?;
+
+        // 迁移：对旧数据库添加 subscribed 字段（schema 变化后已存在则跳过）
+        conn.execute_batch(
+            "ALTER TABLE platforms ADD COLUMN subscribed INTEGER NOT NULL DEFAULT 0;"
+        ).ok();
 
         let db = Self { conn: Mutex::new(conn) };
         db.seed_platforms()?;
@@ -173,11 +189,11 @@ impl Database {
         Ok(())
     }
 
-    pub fn get_enabled_platforms(&self) -> AppResult<Vec<Platform>> {
+    pub fn get_subscribed_platforms(&self) -> AppResult<Vec<Platform>> {
         let guard = self.conn.lock().unwrap();
         let mut stmt = guard.prepare(
-            "SELECT id, name, title, category, link, description, enabled
-             FROM platforms WHERE enabled = 1 ORDER BY name"
+            "SELECT id, name, title, category, link, description, enabled, subscribed
+             FROM platforms WHERE enabled = 1 AND subscribed = 1 ORDER BY name"
         )?;
         let items = stmt.query_map([], |row| {
             Ok(Platform {
@@ -188,6 +204,7 @@ impl Database {
                 link: row.get(4)?,
                 description: row.get(5)?,
                 enabled: row.get::<_, i32>(6)? != 0,
+                subscribed: row.get::<_, i32>(7)? != 0,
             })
         })?.filter_map(|r| r.ok()).collect();
         Ok(items)
@@ -196,7 +213,7 @@ impl Database {
     pub fn get_all_platforms(&self) -> AppResult<Vec<Platform>> {
         let guard = self.conn.lock().unwrap();
         let mut stmt = guard.prepare(
-            "SELECT id, name, title, category, link, description, enabled
+            "SELECT id, name, title, category, link, description, enabled, subscribed
              FROM platforms ORDER BY name"
         )?;
         let items = stmt.query_map([], |row| {
@@ -208,6 +225,7 @@ impl Database {
                 link: row.get(4)?,
                 description: row.get(5)?,
                 enabled: row.get::<_, i32>(6)? != 0,
+                subscribed: row.get::<_, i32>(7)? != 0,
             })
         })?.filter_map(|r| r.ok()).collect();
         Ok(items)
@@ -216,7 +234,7 @@ impl Database {
     pub fn get_platform(&self, name: &str) -> AppResult<Option<Platform>> {
         let guard = self.conn.lock().unwrap();
         let mut stmt = guard.prepare(
-            "SELECT id, name, title, category, link, description, enabled
+            "SELECT id, name, title, category, link, description, enabled, subscribed
              FROM platforms WHERE name = ?1"
         )?;
         let mut rows = stmt.query_map(params![name], |row| {
@@ -228,6 +246,7 @@ impl Database {
                 link: row.get(4)?,
                 description: row.get(5)?,
                 enabled: row.get::<_, i32>(6)? != 0,
+                subscribed: row.get::<_, i32>(7)? != 0,
             })
         })?;
         match rows.next() {
@@ -253,6 +272,32 @@ impl Database {
             ],
         )?;
         Ok(true)
+    }
+
+    pub fn set_subscribed(&self, name: &str, subscribed: bool) -> AppResult<bool> {
+        let guard = self.conn.lock().unwrap();
+        let n = guard.execute(
+            "UPDATE platforms SET subscribed = ?1 WHERE name = ?2",
+            params![if subscribed { 1i32 } else { 0i32 }, name],
+        )?;
+        if n == 0 {
+            return Err(AppError::NotFound(format!("Platform not found: {}", name)));
+        }
+        Ok(true)
+    }
+
+    pub fn batch_set_subscribed(&self, names: &[String], subscribed: bool) -> AppResult<usize> {
+        let guard = self.conn.lock().unwrap();
+        let mut count = 0usize;
+        for name in names {
+            if guard.execute(
+                "UPDATE platforms SET subscribed = ?1 WHERE name = ?2",
+                params![if subscribed { 1i32 } else { 0i32 }, name.as_str()],
+            ).is_ok_and(|n| n > 0) {
+                count += 1;
+            }
+        }
+        Ok(count)
     }
 
     // ===================== 热点话题管理 =====================
@@ -454,7 +499,7 @@ impl Database {
     }
 
     pub fn cleanup_old_data(&self) -> AppResult<usize> {
-        let days = CONFIG.database.retention_days;
+        let days = Config::current_database().retention_days;
         let deleted = self.conn.lock().unwrap().execute(
             "DELETE FROM hot_items WHERE created_at < datetime('now', ?1)",
             params![format!("-{} days", days)],

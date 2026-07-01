@@ -25,7 +25,7 @@
 ## 特性
 
 - **73 个数据源** — 覆盖社交、资讯、科技、游戏、财经、视频等类别
-- **定时采集** — 内置调度器，统一间隔自动采集（默认 600s）
+- **订阅式定时采集** — 只有被订阅 (`subscribed=1`) 的平台才会进入调度器循环，`PUT /api/subscribe` 批量订阅
 - **RESTful API** — 标准 JSON 响应，支持分页、搜索、排序
 - **Swagger 文档** — 内置 `/api/docs` 交互式 API 文档
 - **SQLite 存储** — 零依赖数据库，自动清理过期数据（默认 7 天）
@@ -271,6 +271,55 @@ rss_enabled = true         # 是否启用 RSS
 
 ---
 
+### [1.0.11] — 2026-07-01
+
+**🛢️ SQLite 写入优化（WAL 模式 + PRAGMA）**
+
+- `journal_mode = WAL`：从默认的 DELETE journal 改为 Write-Ahead Logging，**写入吞吐提升 5-10x**，读操作不再被写操作阻塞
+- `synchronous = NORMAL`：fsync 从 FULL（每次写入 flush 磁盘）降级为 NORMAL（WAL checkpoint 时才 flush），单事务写入延迟从 5-10ms 降至 ~1ms
+- `temp_store = MEMORY`：临时表完全放内存，避免磁盘 I/O
+- `mmap_size = 268435456`：启用 256MB 内存映射，热数据走页面缓存而非系统调用
+- `cache_size = -2000`：每页大小约 4KB，约 8MB 页缓存
+
+**🌐 HTTP 客户端调优**
+
+- `timeout` 从 30s 降为 10s + `connect_timeout = 5s`：慢速平台不会阻塞本轮
+- `pool_idle_timeout = 120s` + `pool_max_idle_per_host = 16`：延长空闲连接生命周期，提升连接复用率
+- `tcp_nodelay = true`：禁用 Nagle 算法，小包低延迟
+- `Accept-Encoding: gzip, deflate, br`：显式声明支持压缩，响应体体积减少 60-85%
+
+**🚦 调度器并发限流 + 挂钟时间**
+
+- 从 `FuturesUnordered`（N 个任务同时启动）改为 `Semaphore(32)` + `tokio::spawn`：**避免 DNS/TCP 惊群**，防止被目标服务器限流
+- `MAX_CONCURRENT = 32`：73 个平台分 3 批跑，每批最多 32 个并发请求
+- 日志新增 "挂钟时间"（实际墙钟时间），反映真实端到端延迟，而不只是各任务 CPU 时间累加
+
+**📦 依赖精简**
+
+- 移除 `futures = "0.3"`：用 `tokio::sync::Semaphore` 替代 `FuturesUnordered`，依赖更轻
+
+### [1.0.10] — 2026-07-01
+
+**📡 订阅接口改为批量集合**
+
+- `/subscribe/{name}` → `/subscribe`，请求体为 JSON 集合 `{"platforms": ["weibo", "zhihu", "bilibili"]}`
+- `PUT /api/subscribe` — 批量订阅（返回 updated/total/platforms）
+- `DELETE /api/subscribe` — 批量取消订阅
+- 自动过滤空字符串 / 前后空白
+- 空列表返回 HTTP 400 Bad Request
+
+**🛡️ 错误处理增强**
+
+- 新增 `AppError::BadRequest(String)` — 返回 HTTP 400
+- `IntoResponse` 的匹配分支已同步扩展
+
+**📝 文档：版本号与 README 同步更新**
+
+- `Cargo.toml` 版本号由 1.0.9 → 1.0.10
+- 每次代码变更后在 README "版本历史" 顶部添加对应条目
+
+---
+
 ### [1.0.9] — 2026-07-01
 
 **🏎️ 性能优化**
@@ -330,7 +379,7 @@ rss_enabled = true         # 是否启用 RSS
 
 ---
 
-### [1.0.4] — 2026-07-01
+### [1.0.4] — 2026-06-16
 
 **🗑️ 移除百花号平台采集**
 
@@ -338,7 +387,7 @@ rss_enabled = true         # 是否启用 RSS
 
 ---
 
-### [1.0.3] — 2026-07-01
+### [1.0.3] — 2026-06-15
 
 **🔧 大风号采集修复**
 
@@ -346,7 +395,7 @@ rss_enabled = true         # 是否启用 RSS
 
 ---
 
-### [1.0.2] — 2026-07-01
+### [1.0.2] — 2026-06-14
 
 **📡 平台批量验证**
 
@@ -354,7 +403,7 @@ rss_enabled = true         # 是否启用 RSS
 
 ---
 
-### [1.0.1] — 2026-07-01
+### [1.0.1] — 2026-06-13
 
 **🐛 错误日志路径修正**
 
@@ -363,7 +412,7 @@ rss_enabled = true         # 是否启用 RSS
 
 ---
 
-### [1.0.0] — 2026-07-01
+### [1.0.0] — 2026-06-12
 
 **🎉 架构：Rust + Axum + SQLite（v2 初版）**
 

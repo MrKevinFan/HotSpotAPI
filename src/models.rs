@@ -29,6 +29,7 @@ pub struct Platform {
     pub link: String,
     pub description: Option<String>,
     pub enabled: bool,
+    pub subscribed: bool,
 }
 
 /// API 统一响应

@@ -23,9 +23,10 @@ async fn main() {
 
     // Start HTTP server
     let app = app::create_app(db);
-    let addr = format!("{}:{}", config::CONFIG.server.host, config::CONFIG.server.port);
+    let server_cfg = config::Config::current_server();
+    let addr = format!("{}:{}", server_cfg.host, server_cfg.port);
     tracing::info!("🔥 HotSpot API is running on http://{}", addr);
-    tracing::info!("📖 API Docs: http://localhost:{}/api/docs", config::CONFIG.server.port);
+    tracing::info!("📖 API Docs: http://localhost:{}/api/docs", server_cfg.port);
 
     let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
     axum::serve(listener, app).await.unwrap();
