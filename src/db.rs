@@ -60,6 +60,7 @@ impl Database {
     fn seed_platforms(&self) -> AppResult<()> {
         let platforms = vec![
             ("weibo", "微博热搜", "social", "https://weibo.com", "微博热搜榜", true),
+            ("wechat", "微信热搜榜", "social", "https://weread.qq.com", "微信读书热榜（微信生态）", true),
             ("zhihu", "知乎热榜", "social", "https://www.zhihu.com", "知乎热门内容", true),
             ("zhihu_daily", "知乎日报", "news", "https://daily.zhihu.com", "知乎每日精选", true),
             ("bilibili", "B站热门", "video", "https://www.bilibili.com", "哔哩哔哩热门视频", true),
@@ -67,24 +68,32 @@ impl Database {
             ("douyin", "抖音热搜", "video", "https://www.douyin.com", "抖音热搜榜", true),
             ("toutiao", "今日头条", "news", "https://www.toutiao.com", "今日头条热榜", true),
             ("baidu", "百度热搜", "news", "https://www.baidu.com", "百度热搜榜", true),
+            ("baijiahao", "百家号热榜", "news", "https://baijiahao.baidu.com", "百度百家号热榜", true),
+            ("qiehao", "企鹅号热榜", "news", "https://kuaibao.qq.com", "腾讯企鹅号热榜", true),
+            ("dayuhao", "大鱼号热榜", "news", "https://www.uc.cn", "阿里巴巴UC大鱼号热榜", true),
+            ("wangyihao", "网易号热榜", "news", "https://dy.163.com", "网易号内容热榜", true),
+            ("sohuhao", "搜狐号热榜", "news", "https://www.sohu.com", "搜狐号内容热榜", true),
+            ("qqkandian", "QQ看点热榜", "news", "https://kandian.qq.com", "QQ看点内容热榜", true),
+            ("dongfanghao", "东方号热榜", "news", "https://mini.eastday.com", "东方资讯东方号热榜", true),
+            ("xinlangkandian", "新浪看点热榜", "news", "https://k.sina.com.cn", "新浪内容新浪看点热榜", true),
+            ("dafenghao", "大风号热榜", "news", "https://feng.ifeng.com", "凤凰内容大风号热榜", true),
+            ("miaopaihao", "秒拍号热榜", "video", "https://www.miaopai.com", "秒拍秒拍号热榜", true),
+            ("tengxunshipin", "腾讯视频热榜", "video", "https://v.qq.com", "腾讯视频热门内容", true),
+            ("sohushipin", "搜狐视频热榜", "video", "https://tv.sohu.com", "搜狐视频热门内容", true),
+            ("xiguashipin", "西瓜视频热榜", "video", "https://www.ixigua.com", "字节西瓜视频热门内容", true),
             ("thepaper", "澎湃新闻", "news", "https://www.thepaper.cn", "澎湃新闻热榜", true),
-            ("v2ex", "V2EX", "tech", "https://www.v2ex.com", "V2EX 技术社区", false),
             ("github", "GitHub 热门", "tech", "https://github.com", "GitHub 热门仓库", true),
             ("ithome", "IT之家", "tech", "https://www.ithome.com", "IT之家热榜", true),
             ("ithome_xijiayi", "IT之家喜加一", "tech", "https://www.ithome.com", "IT之家喜加一", true),
             ("tieba", "百度贴吧", "social", "https://tieba.baidu.com", "百度贴吧热议", true),
             ("csdn", "CSDN", "tech", "https://www.csdn.net", "CSDN 热门", true),
             ("acfun", "AcFun", "video", "https://www.acfun.cn", "AcFun 热门", true),
-            ("smzdm", "什么值得买", "shopping", "https://www.smzdm.com", "什么值得买好价", false),
             ("ngabbs", "NGA", "game", "https://ngabbs.com", "NGA 热帖", true),
             ("hupu", "虎扑", "social", "https://www.hupu.com", "虎扑热门", true),
             ("huxiu", "虎嗅", "news", "https://www.huxiu.com", "虎嗅精选", true),
             ("sspai", "少数派", "tech", "https://sspai.com", "少数派热门", true),
             ("douban_movie", "豆瓣电影", "entertainment", "https://movie.douban.com", "豆瓣热门电影", true),
-            ("douban_group", "豆瓣小组", "social", "https://www.douban.com", "豆瓣小组热帖", false),
-            ("coolapk", "酷安", "tech", "https://www.coolapk.com", "酷安热榜", false),
             ("dgtle", "数字尾巴", "tech", "https://www.dgtle.com", "数字尾巴热门", true),
-            ("earthquake", "地震速报", "news", "https://www.ceic.ac.cn", "地震信息", false),
             ("gameres", "游戏葡萄", "game", "https://youxiputao.com", "游戏葡萄热门", true),
             ("geekpark", "极客公园", "tech", "https://www.geekpark.net", "极客公园精选", true),
             ("genshin", "原神", "game", "https://ys.mihoyo.com", "原神相关", true),
@@ -92,18 +101,12 @@ impl Database {
             ("starrail", "崩坏星穹铁道", "game", "https://sr.mihoyo.com", "星穹铁道相关", true),
             ("miyoushe", "米游社", "game", "https://www.miyoushe.com", "米游社热门", true),
             ("guokr", "果壳", "news", "https://www.guokr.com", "果壳精选", true),
-            ("hackernews", "Hacker News", "tech", "https://news.ycombinator.com", "Hacker News 热门", false),
             ("hellogithub", "HelloGitHub", "tech", "https://hellogithub.com", "HelloGitHub 月刊", true),
             ("history", "历史今天", "news", "", "历史上的今天", true),
-            ("hostloc", "HostLoc", "tech", "https://hostloc.com", "HostLoc 热帖", false),
             ("ifanr", "爱范儿", "tech", "https://www.ifanr.com", "爱范儿精选", true),
             ("jianshu", "简书", "social", "https://www.jianshu.com", "简书热门", true),
-            ("kuaishou", "快手", "video", "https://www.kuaishou.com", "快手热搜", false),
-            ("linuxdo", "Linux Do", "tech", "https://linux.do", "Linux Do 社区", false),
             ("lol", "英雄联盟", "game", "https://lol.qq.com", "LOL 相关", true),
             ("newsmth", "水木社区", "social", "https://www.newsmth.net", "水木社区热帖", true),
-            ("nodeseek", "NodeSeek", "tech", "https://nodeseek.com", "NodeSeek 热门", false),
-            ("nytimes", "纽约时报", "news", "https://www.nytimes.com", "纽约时报热门", false),
             ("producthunt", "Product Hunt", "tech", "https://www.producthunt.com", "Product Hunt 今日", true),
             ("qq_news", "腾讯新闻", "news", "https://news.qq.com", "腾讯新闻热榜", true),
             ("sina", "新浪新闻", "news", "https://news.sina.com.cn", "新浪新闻热榜", true),
@@ -114,9 +117,9 @@ impl Database {
             ("fifty_one_cto", "51CTO", "tech", "https://www.51cto.com", "51CTO 热门", true),
             ("fifty_two_pojie", "52破解", "tech", "https://www.52pojie.cn", "52破解论坛热帖", true),
             ("freebuf", "FreeBuf", "tech", "https://www.freebuf.com", "FreeBuf 网络安全", true),
+            ("wallstreetcn", "华尔街见闻", "finance", "https://wallstreetcn.com", "华尔街见闻实时资讯", true),
             ("wallstreetcn_news", "华尔街见闻资讯", "finance", "https://wallstreetcn.com", "华尔街见闻资讯", true),
             ("wallstreetcn_hot", "华尔街见闻热门", "finance", "https://wallstreetcn.com", "华尔街见闻热门文章", true),
-            ("fastbull", "巨丰财经", "finance", "https://www.fastbull.cn", "巨丰财经快讯", false),
             ("douban", "豆瓣热门电影", "entertainment", "https://movie.douban.com", "豆瓣热门电影 API", true),
             ("cankaoxiaoxi", "参考消息", "news", "http://www.cankaoxiaoxi.com", "参考消息", true),
             ("aihot", "AI 热点", "tech", "https://aihot.virxact.com", "AI 领域热点", true),
@@ -124,14 +127,8 @@ impl Database {
             ("ifeng", "凤凰网", "news", "https://www.ifeng.com", "凤凰网资讯", true),
             ("iqiyi", "爱奇艺", "video", "https://www.iqiyi.com", "爱奇艺热播榜", true),
             ("jin10", "金十数据", "finance", "https://www.jin10.com", "金十数据快讯", true),
-            ("kaopu", "靠谱新闻", "news", "https://kaopu.news", "靠谱新闻", false),
-            ("xueqiu", "雪球", "finance", "https://xueqiu.com", "雪球热门股票", false),
-            ("ycombinator", "Y Combinator", "tech", "https://news.ycombinator.com", "YC 创业新闻", false),
-            ("zaobao", "早报网", "news", "https://www.zaochenbao.com", "联合早报实时", false),
             ("tencent", "腾讯新闻综合", "news", "https://news.qq.com", "腾讯新闻综合", true),
-            ("steam", "Steam", "game", "https://store.steampowered.com", "Steam 在线排行", false),
             ("nowcoder", "牛客网", "tech", "https://www.nowcoder.com", "牛客网热门", true),
-            ("mktnews", "市场新闻", "finance", "https://mktnews.net", "市场快讯", false),
             ("qqvideo", "腾讯视频", "video", "https://v.qq.com", "腾讯视频热搜榜", true),
             ("solidot", "Solidot", "tech", "https://www.solidot.org", "Solidot 科技新闻", true),
             ("36kr", "36氪", "tech", "https://36kr.com", "36氪热门榜单", true),
@@ -146,6 +143,33 @@ impl Database {
                 params![name, title, category, link, desc, if *enabled { 1i32 } else { 0i32 }],
             ).ok();
         }
+
+        // 删除种子列表中不再存在的失效平台（及其对应的热点数据）
+        let valid_names: Vec<&str> = platforms.iter().map(|(n, _, _, _, _, _)| *n).collect();
+        let placeholders = (0..valid_names.len())
+            .map(|i| format!("?{}", i + 1))
+            .collect::<Vec<_>>()
+            .join(",");
+        let guard = self.conn.lock().unwrap();
+
+        // 清理热点数据
+        let delete_items_sql = format!(
+            "DELETE FROM hot_items WHERE platform NOT IN ({})",
+            placeholders
+        );
+        let mut params_vec: Vec<&dyn rusqlite::ToSql> = Vec::new();
+        for n in &valid_names { params_vec.push(n); }
+        guard.execute(&delete_items_sql, params_vec.as_slice()).ok();
+
+        // 清理平台记录
+        let delete_platforms_sql = format!(
+            "DELETE FROM platforms WHERE name NOT IN ({})",
+            placeholders
+        );
+        let mut params_vec2: Vec<&dyn rusqlite::ToSql> = Vec::new();
+        for n in &valid_names { params_vec2.push(n); }
+        guard.execute(&delete_platforms_sql, params_vec2.as_slice()).ok();
+
         Ok(())
     }
 
@@ -235,7 +259,13 @@ impl Database {
 
     pub fn insert_items(&self, platform: &str, items: &[Value], limit: usize) -> AppResult<usize> {
         let guard = self.conn.lock().unwrap();
+        let tx = guard.unchecked_transaction()?;
         let mut count = 0;
+        let mut stmt = tx.prepare_cached(
+            "INSERT OR IGNORE INTO hot_items (platform, item_id, title, description, link, mobile_link, hot_score, author, cover, extra, pub_date)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+        )?;
+
         for item in items.iter().take(limit) {
             let item_id = match &item["id"] {
                 Value::String(s) => s.clone(),
@@ -259,14 +289,13 @@ impl Database {
             } else { None };
             let pub_date = item["timestamp"].as_i64().or_else(|| item["pubDate"].as_i64());
 
-            if let Ok(n) = guard.execute(
-                "INSERT OR IGNORE INTO hot_items (platform, item_id, title, description, link, mobile_link, hot_score, author, cover, extra, pub_date)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
-                params![platform, item_id, title, description, link, mobile_link, hot_score, author, cover, extra.map(|v| v.to_string()), pub_date],
-            ) {
+            let extra_str = extra.map(|v| v.to_string());
+            if let Ok(n) = stmt.execute(params![platform, item_id, title, description, link, mobile_link, hot_score, author, cover, extra_str, pub_date]) {
                 if n > 0 { count += 1; }
             }
         }
+        drop(stmt);
+        tx.commit()?;
         Ok(count)
     }
 

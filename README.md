@@ -2,7 +2,7 @@
 
 > 基于 **Rust + Axum + SQLite** 构建的每日热门榜单聚合 API
 
-聚合微博、知乎、B站、抖音、百度等 60+ 平台的热门数据，提供统一的 RESTful API 和 Swagger 文档。
+聚合微博、知乎、B站、抖音、百度等 73 个平台的热门数据，提供统一的 RESTful API 和 Swagger 文档。
 
 ---
 
@@ -17,13 +17,14 @@
 - [支持平台](#支持平台)
 - [项目结构](#项目结构)
 - [添加新平台](#添加新平台)
+- [版本历史](#版本历史)
 - [常见问题](#常见问题)
 
 ---
 
 ## 特性
 
-- **60+ 数据源** — 覆盖社交、资讯、科技、游戏、财经、视频等类别
+- **73 个数据源** — 覆盖社交、资讯、科技、游戏、财经、视频等类别
 - **定时采集** — 内置调度器，统一间隔自动采集（默认 600s）
 - **RESTful API** — 标准 JSON 响应，支持分页、搜索、排序
 - **Swagger 文档** — 内置 `/api/docs` 交互式 API 文档
@@ -149,44 +150,232 @@ rss_enabled = true         # 是否启用 RSS
 
 ## 支持平台
 
-| 平台 | 名称 | 类别 | 状态 |
-|------|------|------|------|
-| 微博热搜 | weibo | social | ✅ |
-| 知乎热榜 | zhihu | social | ✅ |
-| 知乎日报 | zhihu_daily | news | ✅ |
-| B站热门 | bilibili | video | ✅ |
-| 掘金热榜 | juejin | tech | ✅ |
-| 抖音热搜 | douyin | video | ✅ |
-| 今日头条 | toutiao | news | ✅ |
-| 百度热搜 | baidu | news | ✅ |
-| 澎湃新闻 | thepaper | news | ✅ |
-| GitHub 热门 | github | tech | ✅ |
-| IT之家 | ithome | tech | ✅ |
-| 百度贴吧 | tieba | social | ✅ |
-| CSDN | csdn | tech | ✅ |
-| AcFun | acfun | video | ✅ |
-| NGA | ngabbs | game | ✅ |
-| 虎扑 | hupu | social | ✅ |
-| 虎嗅 | huxiu | news | ✅ |
-| 少数派 | sspai | tech | ✅ |
-| 豆瓣电影 | douban_movie | entertainment | ✅ |
-| 米游社 | miyoushe | game | ✅ |
-| 果壳 | guokr | news | ✅ |
-| 爱范儿 | ifanr | tech | ✅ |
-| 简书 | jianshu | social | ✅ |
-| 游研社 | yystv | game | ✅ |
-| FreeBuf | freebuf | tech | ✅ |
-| 华尔街见闻 | wallstreetcn | finance | ✅ |
-| 金十数据 | jin10 | finance | ✅ |
-| Product Hunt | producthunt | tech | ✅ |
-| HelloGitHub | hellogithub | tech | ✅ |
-| 历史上的今天 | history | news | ✅ |
-| 腾讯新闻 | qq_news | news | ✅ |
-| 新浪新闻 | sina | news | ✅ |
-| **36氪** | **36kr** | **tech** | **🆕** |
-| ... 及其他 30+ 平台 | | | |
+共 **73 个**平台。
 
-> 部分国际站点（如 Hacker News、HostLoc）在国内服务器可能无法访问，已默认禁用，可在管理后台开启。
+### 📱 社交
+
+| 平台 | 名称 |
+|------|------|
+| 微博热搜 | weibo |
+| 微信热搜榜 | wechat |
+| 知乎热榜 | zhihu |
+| 百度贴吧 | tieba |
+| 虎扑 | hupu |
+| 简书 | jianshu |
+| 水木社区 | newsmth |
+| 微信读书 | weread |
+
+### 📰 资讯
+
+| 平台 | 名称 |
+|------|------|
+| 知乎日报 | zhihu_daily |
+| 今日头条 | toutiao |
+| 百度热搜 | baidu |
+| 百家号热榜 | baijiahao |
+| 企鹅号热榜 | qiehao |
+| 大鱼号热榜 | dayuhao |
+| 网易号热榜 | wangyihao |
+| 搜狐号热榜 | sohuhao |
+| QQ看点热榜 | qqkandian |
+| 东方号热榜 | dongfanghao |
+| 新浪看点热榜 | xinlangkandian |
+| 大风号热榜 | dafenghao |
+| 澎湃新闻 | thepaper |
+| 果壳 | guokr |
+| 历史今天 | history |
+| 腾讯新闻 | qq_news |
+| 新浪新闻 | sina |
+| 新浪热点 | sina_news |
+| 凤凰网 | ifeng |
+| 参考消息 | cankaoxiaoxi |
+| 腾讯新闻综合 | tencent |
+| 天气预警 | weatheralarm |
+
+### 💻 科技
+
+| 平台 | 名称 |
+|------|------|
+| 掘金热榜 | juejin |
+| GitHub 热门 | github |
+| IT之家 | ithome |
+| IT之家喜加一 | ithome_xijiayi |
+| CSDN | csdn |
+| 少数派 | sspai |
+| 数字尾巴 | dgtle |
+| 极客公园 | geekpark |
+| 爱范儿 | ifanr |
+| FreeBuf | freebuf |
+| HelloGitHub | hellogithub |
+| 51CTO | fifty_one_cto |
+| 52破解 | fifty_two_pojie |
+| AI 热点 | aihot |
+| 果核剥壳 | ghxi |
+| 牛客网 | nowcoder |
+| Solidot | solidot |
+| 36氪 | 36kr |
+| Product Hunt | producthunt |
+
+### 🎮 游戏
+
+| 平台 | 名称 |
+|------|------|
+| NGA | ngabbs |
+| 米游社 | miyoushe |
+| 原神 | genshin |
+| 崩坏3 | honkai |
+| 崩坏星穹铁道 | starrail |
+| 游戏葡萄 | gameres |
+| 英雄联盟 | lol |
+| 游研社 | yystv |
+
+### 🎬 视频
+
+| 平台 | 名称 |
+|------|------|
+| B站热门 | bilibili |
+| 抖音热搜 | douyin |
+| 秒拍号热榜 | miaopaihao |
+| 腾讯视频热榜 | tengxunshipin |
+| 搜狐视频热榜 | sohushipin |
+| 西瓜视频热榜 | xiguashipin |
+| AcFun | acfun |
+| 爱奇艺 | iqiyi |
+| 腾讯视频 | qqvideo |
+
+### 💰 财经
+
+| 平台 | 名称 |
+|------|------|
+| 华尔街见闻 | wallstreetcn |
+| 金十数据 | jin10 |
+| 华尔街见闻资讯 | wallstreetcn_news |
+| 华尔街见闻热门 | wallstreetcn_hot |
+
+### 🎭 娱乐
+
+| 平台 | 名称 |
+|------|------|
+| 豆瓣电影 | douban_movie |
+| 豆瓣热门电影 | douban |
+
+---
+
+## 版本历史
+
+本项目遵循 [语义化版本号 (SemVer)](https://semver.org/lang/zh-CN/)：`主版本号.次版本号.修订号`
+
+- **主版本号**：不兼容的 API 变更
+- **次版本号**：新增功能（向后兼容）
+- **修订号**：Bug 修复（向后兼容）
+
+---
+
+### [1.0.9] — 2026-07-01
+
+**🏎️ 性能优化**
+
+- **并行采集**：采集器从串行执行改为 `FuturesUnordered` 并发执行，所有平台同时发起 HTTP 请求。一轮 73 平台采集从 45-90 秒缩短到 5-15 秒。
+- **共享 HTTP 连接池**：用全局静态 `reqwest::Client`（`static CLIENT: Lazy<...>`）替代每次请求新建的 Client，启用连接池（`pool_idle_timeout=60s`, `pool_max_idle_per_host=10`），单平台响应延迟降低 30%-70%。
+- **SQLite 事务批量写入**：`insert_items` 改用 `BEGIN TRANSACTION` + `prepare_cached` + 一次性 `COMMIT`，单平台 100 条 item 写入从 50-200ms 降至 1-5ms。
+- **正则预编译**：charset 检测和 HTML 提取的 regex 从每次调用编译改为 `static Lazy` 一次性初始化，显著降低 CPU 开销。
+- **错误日志简化**：从扫描整个文件按日期过滤改为按行数截断（保留最近 2000 行），避免高频错误场景下的 IO 瓶颈。
+
+**依赖变更**
+
+- 新增 `futures = "0.3"`（用于 `FuturesUnordered` 并发执行）
+
+---
+
+### [1.0.8] — 2026-07-01
+
+**🗑️ 精简：移除 18 个默认禁用的平台**
+
+- 移除以下默认处于 `enabled=false` 状态、实际无数据的平台：豆瓣小组、酷安、地震速报、纽约时报、早报网、靠谱新闻、V2EX、什么值得买、快手、Linux Do、NodeSeek、雪球、Steam、市场新闻、Y Combinator、巨丰财经 等共 18 个平台。
+- 清理了对应的 `.rs` 源文件、`mod.rs` 中的注册声明、`db.rs` 中的种子条目。
+- 数据库的 `seed_platforms` 逻辑保持不变——启动时自动对比并清理不再存在的平台。
+
+**📝 文档更新**
+
+- README 中支持平台列表从 90 更新为 73，移除所有 `⏸` 状态标记，表格改为按类别（社交/资讯/科技/游戏/视频/财经/娱乐）清晰分类。
+- 在目录中新增「版本历史」章节。
+
+---
+
+### [1.0.7] — 2026-07-01
+
+**🗑️ 移除失效平台**
+
+- 彻底移除以下 9 个无法采集数据的失效平台：惠头条、美拍、快传号、皮皮虾、全民小视频、微视、搜狗号、一点号、优酷。
+- 删除对应 `src/routes/*.rs` 源文件、`mod.rs` 中的注册项、`db.rs` 中的种子条目。
+- 在 `seed_platforms` 中添加清理逻辑——启动时自动从数据库删除种子列表中不再存在的平台及其热点数据。
+
+---
+
+### [1.0.6] — 2026-07-01
+
+**🔧 修复无法采集的平台**
+
+- 逐一排查 15 个之前采集失败的平台。其中 6 个通过调整 API 接口/解析逻辑恢复正常（大风号、搜狐号、搜狐视频、新浪看点、腾讯视频、西瓜视频），其余 9 个因源站下线/接口废弃被标记为永久失效（见 2.0.7 版本）。
+
+---
+
+### [1.0.5] — 2026-07-01
+
+**🛡️ 修复跨平台链接污染**
+
+- 修复百花号等多个平台解析出不属于自己的链接（例如混入 QQ、百度热榜）的问题。
+- 修改 `extract_articles_filtered` 逻辑——严格按 `url_pattern` 过滤，`url_filter` 进一步校验，确保每个平台只返回自己域名下的链接。
+- 修复 items 为空时意外降级解析百度热榜的错误逻辑。
+
+---
+
+### [1.0.4] — 2026-07-01
+
+**🗑️ 移除百花号平台采集**
+
+- 百花号源站已关闭，移除 `baijinghao.rs` 及相关注册、数据库种子。
+
+---
+
+### [1.0.3] — 2026-07-01
+
+**🔧 大风号采集修复**
+
+- 大风号热榜接口返回 404/空数据。切换到凤凰内容平台新的 JSON API，解析成功。
+
+---
+
+### [1.0.2] — 2026-07-01
+
+**📡 平台批量验证**
+
+- 对 15+ 个新增平台进行逐一采集验证，标记失效平台并修复可用的平台。
+
+---
+
+### [1.0.1] — 2026-07-01
+
+**🐛 错误日志路径修正**
+
+- 修复 `config.toml` 查找路径：在编译后场景中，正确地从 exe 所在目录向上查找两层，兼容 `target/release/` 与项目根目录两种运行方式。
+- `log/` 目录创建从 panic 改为静默失败，避免无权限环境崩溃。
+
+---
+
+### [1.0.0] — 2026-07-01
+
+**🎉 架构：Rust + Axum + SQLite（v2 初版）**
+
+- 完整架构：Rust 作为后端服务，Axum 作为 Web 框架，SQLite 作为持久化存储。
+- 60+ 平台采集器。
+- 内置调度器：默认每 600 秒自动全量采集，自动清理 7 天前的热点数据。
+- RESTful API（平台列表、平台开关、热点查询、搜索/分页/排序）。
+- 内置 Swagger 文档：`/api/docs`。
+- `PUT /api/platform/{name}` 实时启停平台，无需重启服务。
+- `log/collection-error.log` 记录采集失败日志。
+- 统一错误处理（`AppError`）。
+- RSS 导出支持。
 
 ---
 

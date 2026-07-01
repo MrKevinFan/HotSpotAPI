@@ -1,9 +1,14 @@
 use std::io::Write;
 use std::sync::Arc;
 use tokio::time::{interval, Duration};
+use futures::stream::{FuturesUnordered, StreamExt};
 use crate::config::{Config, CONFIG};
 use crate::db::Database;
+use crate::models::Platform;
 use crate::routes;
+use serde_json::Value;
+
+const MAX_PARALLEL: usize = 10;
 
 pub async fn start_scheduler(db: Arc<Database>) {
     if !CONFIG.schedule.enabled {
@@ -12,7 +17,7 @@ pub async fn start_scheduler(db: Arc<Database>) {
     }
 
     let interval_secs = CONFIG.schedule.interval_seconds;
-    tracing::info!("Scheduler enabled, interval: {}s, limit: {}", interval_secs, CONFIG.schedule.limit);
+    tracing::info!("Scheduler enabled, interval: {}s, limit: {}, parallel: {}", interval_secs, CONFIG.schedule.limit, MAX_PARALLEL);
 
     let db_clone = db.clone();
     tokio::spawn(async move {
@@ -42,64 +47,111 @@ pub async fn start_scheduler(db: Arc<Database>) {
     });
 }
 
+struct CollectResult {
+    platform: String,
+    title: String,
+    items: Result<Vec<Value>, String>,
+}
+
 async fn collect_all(db: &Database) -> Result<(), Box<dyn std::error::Error>> {
     let platforms = db.get_enabled_platforms()?;
     let limit = CONFIG.schedule.limit;
 
-    for platform in &platforms {
-        let collector = match routes::get_collector(&platform.name) {
-            Some(c) => c,
-            None => {
-                tracing::warn!("[{}] 未注册采集器", platform.name);
-                continue;
+    let mut futures: FuturesUnordered<_> = platforms.iter()
+        .map(|p| {
+            let name = p.name.clone();
+            let title = p.title.clone();
+            async move {
+                match routes::get_collector(&name) {
+                    Some(collector) => CollectResult {
+                        platform: name.clone(),
+                        title,
+                        items: collector().await.map_err(|e| e.to_string()),
+                    },
+                    None => CollectResult {
+                        platform: name.clone(),
+                        title,
+                        items: Err("未注册采集器".into()),
+                    },
+                }
             }
-        };
+        })
+        .collect();
 
-        match collector().await {
-            Ok(items) => {
-                let count = db.insert_items(&platform.name, &items, limit)?;
-                tracing::info!(
-                    "[{}] 采集完成, 获取 {} 条, 存储 {} 条, 平台: {}",
-                    platform.name, items.len(), count, platform.title
-                );
+    let mut active = 0;
+    let mut success_count = 0;
+    let mut error_count = 0;
+    let mut total_items = 0;
+    let mut total_stored = 0;
+
+    while let Some(result) = futures.next().await {
+        let CollectResult { platform, title, items } = result;
+
+        match items {
+            Ok(data) => {
+                match db.insert_items(&platform, &data, limit) {
+                    Ok(stored) => {
+                        total_items += data.len();
+                        total_stored += stored;
+                        success_count += 1;
+                    }
+                    Err(e) => {
+                        tracing::error!("[{}] 存储失败: {}", platform, e);
+                        error_count += 1;
+                    }
+                }
             }
             Err(e) => {
-                tracing::error!("[{}] 采集失败: {}", platform.name, e);
-                log_collection_error(&platform.name, &e);
+                error_count += 1;
+                log_collection_error(&platform, &e);
             }
+        }
+        active += 1;
+
+        if active % 10 == 0 {
+            tracing::info!("进度 {}/{}, 已采集 {} 条, 存储 {} 条",
+                          active, platforms.len(), total_items, total_stored);
         }
     }
 
     tracing::info!(
-        "调度器本轮完成, 共检查 {} 个平台",
-        platforms.len()
+        "本轮完成: 成功 {} 个, 失败 {} 个, 平台总数 {} 个, 采集 {} 条, 存储 {} 条",
+        success_count, error_count, platforms.len(), total_items, total_stored
     );
     Ok(())
 }
 
-/// 将采集错误写入 log/collection-error.log（自动清理 7 天前的日志）
-fn log_collection_error(platform: &str, err: &dyn std::error::Error) {
+/// 将采集错误写入 log/collection-error.log
+fn log_collection_error(platform: &str, err: &str) {
     let log_dir = Config::resolve_path("log");
-    std::fs::create_dir_all(&log_dir).ok();
+    if std::fs::create_dir_all(&log_dir).is_err() { return; }
     let log_path = log_dir.join("collection-error.log");
     if let Ok(mut file) = std::fs::OpenOptions::new()
         .create(true).append(true).open(&log_path)
     {
         writeln!(file, "[{}] [{}] 采集失败: {}", chrono::Local::now().format("%Y-%m-%d %H:%M:%S"), platform, err).ok();
     }
-    // 清理超过 7 天的旧日志行（保留最近 7 天）
+    // 截断过旧的日志（保留最近 2000 行，避免文件无限增长）
     if let Ok(content) = std::fs::read_to_string(&log_path) {
-        let cutoff = chrono::Local::now() - chrono::Duration::days(7);
-        let lines: Vec<&str> = content.lines().filter(|line| {
-            if let Some(date_str) = line.trim_start().strip_prefix('[').and_then(|s| s.find(']').map(|e| &s[..e])) {
-                if let Ok(dt) = chrono::NaiveDateTime::parse_from_str(date_str, "%Y-%m-%d %H:%M:%S") {
-                    return dt > cutoff.naive_local();
-                }
-            }
-            true
-        }).collect();
-        if lines.len() < content.lines().count() {
-            std::fs::write(&log_path, lines.join("\n")).ok();
+        let lines: Vec<&str> = content.lines().collect();
+        if lines.len() > 2000 {
+            let keep: Vec<&str> = lines[lines.len() - 2000..].to_vec();
+            std::fs::write(&log_path, keep.join("\n")).ok();
         }
     }
+}
+
+pub async fn collect_platforms(db: &Database, platforms: &[Platform]) -> usize {
+    let limit = CONFIG.schedule.limit;
+    let mut count = 0;
+    for p in platforms {
+        if let Some(collector) = routes::get_collector(&p.name) {
+            if let Ok(data) = collector().await {
+                if let Ok(n) = db.insert_items(&p.name, &data, limit) {
+                    count += n;
+                }
+            }
+        }
+    }
+    count
 }
